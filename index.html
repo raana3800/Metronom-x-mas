@@ -1,0 +1,323 @@
+html_content = """<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>3-Song Metronom</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #0d0d0f;
+      color: #f4f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Oberer Bereich: Aktueller Song & BPM */
+    .header {
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .song-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .bpm-display {
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: #a1a1aa;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bpm-display span {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    /* Mitte: Der leuchtende Takt-Punkt */
+    .pulse-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+    }
+
+    #pulse-dot {
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background-color: #1e1e24;
+      border: 4px solid #2e2e38;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 4rem;
+      font-weight: 800;
+      color: #52525b;
+      transition: transform 0.06s ease-out, background-color 0.06s ease-out, box-shadow 0.06s ease-out;
+      cursor: pointer;
+    }
+
+    /* Aufleuchten auf Beat 1 */
+    #pulse-dot.beat-one {
+      background-color: #22c55e;
+      border-color: #86efac;
+      color: #052e16;
+      transform: scale(1.12);
+      box-shadow: 0 0 55px rgba(34, 197, 94, 0.75);
+    }
+
+    /* Aufleuchten auf Beat 2, 3, 4 */
+    #pulse-dot.beat-other {
+      background-color: #ef4444;
+      border-color: #fca5a5;
+      color: #ffffff;
+      transform: scale(1.04);
+      box-shadow: 0 0 35px rgba(239, 68, 68, 0.55);
+    }
+
+    /* Song-Auswahl Buttons */
+    .songs-grid {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .song-btn {
+      width: 100%;
+      padding: 16px 20px;
+      border-radius: 14px;
+      border: 2px solid #27272a;
+      background-color: #18181b;
+      color: #e4e4e7;
+      font-size: 1.1rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .song-btn.active {
+      border-color: #22c55e;
+      background-color: #14261c;
+      color: #ffffff;
+    }
+
+    .song-btn .tempo-tag {
+      background-color: #27272a;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #a1a1aa;
+    }
+
+    .song-btn.active .tempo-tag {
+      background-color: #22c55e;
+      color: #052e16;
+    }
+
+    /* Start / Stop Button */
+    #toggle-btn {
+      width: 100%;
+      max-width: 440px;
+      padding: 20px;
+      border-radius: 16px;
+      border: none;
+      background-color: #22c55e;
+      color: #052e16;
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    #toggle-btn.running {
+      background-color: #ef4444;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="song-title" id="current-song-name">12 Days of Christmas</div>
+    <div class="bpm-display"><span id="current-bpm" style="font-size:2.6rem; color:#fff;">140</span><span>BPM</span></div>
+  </div>
+
+  <div class="pulse-container">
+    <div id="pulse-dot" onclick="toggleMetronome()">1</div>
+  </div>
+
+  <div class="songs-grid">
+    <button class="song-btn active" onclick="selectSong(0, this)">
+      <span>12 Days of Christmas</span>
+      <span class="tempo-tag">140 BPM</span>
+    </button>
+    <button class="song-btn" onclick="selectSong(1, this)">
+      <span>Little Drummer Boy</span>
+      <span class="tempo-tag">67 BPM</span>
+    </button>
+    <button class="song-btn" onclick="selectSong(2, this)">
+      <span>Jesus was a Punkrocker</span>
+      <span class="tempo-tag">176 BPM</span>
+    </button>
+  </div>
+
+  <button id="toggle-btn" onclick="toggleMetronome()">START</button>
+
+  <script>
+    const songs = [
+      { name: "12 Days of Christmas", bpm: 140 },
+      { name: "Little Drummer Boy", bpm: 67 },
+      { name: "Jesus was a Punkrocker", bpm: 176 }
+    ];
+
+    let currentBpm = songs[0].bpm;
+    let isRunning = false;
+    let currentBeat = 0; // 0 = Beat 1, 1 = Beat 2, etc.
+    let audioCtx = null;
+    let nextNoteTime = 0.0;
+    let timerID = null;
+
+    const pulseDot = document.getElementById("pulse-dot");
+    const toggleBtn = document.getElementById("toggle-btn");
+    const songNameEl = document.getElementById("current-song-name");
+    const bpmEl = document.getElementById("current-bpm");
+
+    // Präziser Web-Audio Klick-Generator
+    function playClick(beatNumber, time) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      // Beat 0 (die "1") klingt höher und prägnanter als 2, 3, 4
+      if (beatNumber === 0) {
+        osc.frequency.value = 1200;
+        gain.gain.setValueAtTime(1.0, time);
+      } else {
+        osc.frequency.value = 750;
+        gain.gain.setValueAtTime(0.65, time);
+      }
+
+      osc.type = "triangle";
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(time);
+      osc.stop(time + 0.05);
+
+      // Visuelles Feedback synchron zum Audio planen
+      const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+      setTimeout(() => {
+        if (!isRunning) return;
+        const displayBeat = beatNumber + 1;
+        pulseDot.textContent = displayBeat;
+        pulseDot.classList.remove("beat-one", "beat-other");
+        
+        // Reflow erzwingen für saubere Animation
+        void pulseDot.offsetWidth;
+        
+        if (beatNumber === 0) {
+          pulseDot.classList.add("beat-one");
+        } else {
+          pulseDot.classList.add("beat-other");
+        }
+
+        // Licht nach kurzem Blitz wieder dimmen
+        setTimeout(() => {
+          pulseDot.classList.remove("beat-one", "beat-other");
+        }, 110);
+      }, delayMs);
+    }
+
+    // Lookahead-Scheduler für rocksolid Timing
+    function scheduler() {
+      while (nextNoteTime < audioCtx.currentTime + 0.1) {
+        playClick(currentBeat, nextNoteTime);
+        const secondsPerBeat = 60.0 / currentBpm;
+        nextNoteTime += secondsPerBeat;
+        currentBeat = (currentBeat + 1) % 4;
+      }
+      timerID = setTimeout(scheduler, 25);
+    }
+
+    function toggleMetronome() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      isRunning = !isRunning;
+
+      if (isRunning) {
+        currentBeat = 0;
+        nextNoteTime = audioCtx.currentTime + 0.05;
+        scheduler();
+        toggleBtn.textContent = "STOP";
+        toggleBtn.classList.add("running");
+      } else {
+        clearTimeout(timerID);
+        toggleBtn.textContent = "START";
+        toggleBtn.classList.remove("running");
+        pulseDot.classList.remove("beat-one", "beat-other");
+        pulseDot.textContent = "1";
+      }
+    }
+
+    function selectSong(index, btnElement) {
+      currentBpm = songs[index].bpm;
+      songNameEl.textContent = songs[index].name;
+      bpmEl.textContent = currentBpm;
+
+      document.querySelectorAll(".song-btn").forEach(btn => btn.classList.remove("active"));
+      btnElement.classList.add("active");
+
+      // Wenn es gerade läuft, direkt sauber auf die 1 neu starten
+      if (isRunning) {
+        clearTimeout(timerID);
+        currentBeat = 0;
+        nextNoteTime = audioCtx.currentTime + 0.05;
+        scheduler();
+      }
+    }
+  </script>
+</body>
+</html>
+"""
+
+with open("metronom.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+print("Saved metronom.html")
